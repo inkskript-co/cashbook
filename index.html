@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InkSkript Cashbook — Personal Budget Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink:    #1a1a1a;
+    --paper:  #faf8f4;
+    --cream:  #f0ebe0;
+    --gold:   #c9a84c;
+    --gold-l: #f0d98c;
+    --green:  #2d6a4f;
+    --green-l:#40916c;
+    --muted:  #6b6560;
+    --border: #e0d9cc;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body:    'DM Sans', sans-serif;
+    --radius: 14px;
+    --max: 640px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; }
+  h2 { font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 700; }
+  p  { color: var(--muted); line-height: 1.7; }
+
+  .container { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+  section { padding: 64px 0; }
+  .divider { height: 1px; background: var(--border); max-width: var(--max); margin: 0 auto; }
+
+  /* Buttons */
+  .btn {
+    display: inline-block;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 1rem;
+    text-decoration: none;
+    padding: 15px 30px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: transform 0.18s, box-shadow 0.18s, background 0.18s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-gold {
+    background: var(--gold);
+    color: var(--ink);
+    box-shadow: 0 4px 18px rgba(201,168,76,0.35);
+  }
+  .btn-gold:hover {
+    background: var(--gold-l);
+    box-shadow: 0 6px 26px rgba(201,168,76,0.45);
+    transform: translateY(-2px);
+  }
+  .btn-full { width: 100%; text-align: center; display: block; }
+
+  /* Nav */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,248,244,0.93);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+  }
+  .nav-inner {
+    max-width: var(--max); margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-weight: 900; font-size: 1.15rem;
+    color: var(--ink); text-decoration: none;
+  }
+  .logo span { color: var(--gold); }
+  .nav-btn { font-size: 0.82rem; padding: 9px 18px; }
+
+  /* Hero */
+  #hero {
+    padding: 72px 0 64px;
+    position: relative; overflow: hidden;
+  }
+  #hero::before {
+    content: '';
+    position: absolute; top: -80px; right: -60px;
+    width: 340px; height: 340px;
+    background: radial-gradient(circle, rgba(201,168,76,0.13) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--gold);
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.3);
+    padding: 5px 14px; border-radius: 100px;
+    margin-bottom: 18px;
+  }
+  #hero h1 { margin-bottom: 16px; }
+  #hero h1 em { font-style: normal; color: var(--green); }
+  #hero p { font-size: 1.05rem; max-width: 500px; margin-bottom: 28px; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { opacity: 0; animation: fadeUp 0.55s ease forwards; }
+  .d1 { animation-delay: 0.08s; }
+  .d2 { animation-delay: 0.2s; }
+  .d3 { animation-delay: 0.32s; }
+
+  /* Problem */
+  #problem { background: var(--ink); }
+  #problem h2 { color: var(--paper); margin-bottom: 8px; }
+  #problem > .container > p { color: rgba(250,248,244,0.55); margin-bottom: 28px; }
+  .section-tag {
+    font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: rgba(201,168,76,0.75); display: block; margin-bottom: 10px;
+  }
+  .prob-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .prob-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+  }
+  .prob-card .ic { font-size: 1.5rem; display: block; margin-bottom: 8px; }
+  .prob-card strong { display: block; font-size: 0.88rem; color: var(--paper); margin-bottom: 4px; }
+  .prob-card span { font-size: 0.8rem; color: rgba(250,248,244,0.45); }
+
+  /* Product */
+  #product { background: var(--paper); }
+  .product-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 32px 28px;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.06);
+  }
+  .prod-label {
+    font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 1.8px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 10px; display: block;
+  }
+  .product-card h2 { font-size: 1.5rem; margin-bottom: 12px; }
+  .product-card > p { font-size: 0.95rem; margin-bottom: 22px; }
+
+  .feature-list { list-style: none; margin-bottom: 26px; }
+  .feature-list li {
+    font-size: 0.9rem; color: var(--ink);
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .feature-list li::before {
+    content: '✓'; color: var(--gold);
+    font-weight: 700; flex-shrink: 0; margin-top: 1px;
+  }
+
+  .price-row {
+    display: flex; align-items: baseline; gap: 10px;
+    margin-bottom: 22px; flex-wrap: wrap;
+  }
+  .price-main {
+    font-family: var(--font-display);
+    font-size: 2.6rem; font-weight: 900; color: var(--ink);
+  }
+  .price-note { font-size: 0.82rem; color: var(--muted); }
+
+  /* Why */
+  #why { background: var(--cream); }
+  #why h2 { margin-bottom: 28px; }
+  .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .why-card {
+    background: var(--paper); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 18px;
+  }
+  .why-card .ic { font-size: 1.7rem; display: block; margin-bottom: 8px; }
+  .why-card strong { display: block; font-size: 0.92rem; margin-bottom: 4px; }
+  .why-card span { font-size: 0.8rem; color: var(--muted); }
+
+  /* How */
+  #how h2 { margin-bottom: 32px; }
+  .steps { display: flex; flex-direction: column; gap: 0; }
+  .step { display: flex; gap: 18px; padding-bottom: 28px; position: relative; }
+  .step:last-child { padding-bottom: 0; }
+  .step:not(:last-child)::after {
+    content: ''; position: absolute;
+    left: 18px; top: 40px; bottom: 0; width: 2px;
+    background: var(--border);
+  }
+  .step-num {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--green); color: #fff;
+    font-weight: 700; font-size: 0.88rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; position: relative; z-index: 1;
+    box-shadow: 0 2px 10px rgba(45,106,79,0.3);
+  }
+  .step-body { padding-top: 6px; }
+  .step-body strong { display: block; font-size: 0.98rem; margin-bottom: 3px; }
+  .step-body span { font-size: 0.86rem; color: var(--muted); }
+
+  /* Final CTA */
+  #final {
+    background: var(--green); text-align: center; padding: 72px 0;
+  }
+  #final h2 { color: #fff; margin-bottom: 12px; }
+  #final p { color: rgba(255,255,255,0.65); max-width: 400px; margin: 0 auto 28px; }
+
+  /* Footer */
+  footer {
+    text-align: center; padding: 24px 20px;
+    font-size: 0.78rem; color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--green); text-decoration: none; }
+
+  @media (max-width: 480px) {
+    .prob-grid { grid-template-columns: 1fr; }
+    .why-grid { grid-template-columns: 1fr; }
+    section { padding: 52px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="#">Ink<span>Skript</span> Co.</a>
+    <a class="btn btn-gold nav-btn" href="https://selar.com/inkskript" target="_blank">Get It — GH₵50</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="container">
+    <div class="tag fade-up">Works Anywhere 🌍</div>
+    <h1 class="fade-up d1">Stop Wondering Where Your <em>Money Went</em></h1>
+    <p class="fade-up d2">The InkSkript Cashbook is a simple multi-currency budget tracker that helps you track income, control spending, and actually save — every month.</p>
+    <a class="btn btn-gold fade-up d3" href="https://selar.com/inkskript" target="_blank">Buy Now — GH₵50</a>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="container">
+    <span class="section-tag">Sound familiar?</span>
+    <h2>You Earn. But It Disappears.</h2>
+    <p>These problems are common — and fixable.</p>
+    <div class="prob-grid">
+      <div class="prob-card">
+        <span class="ic">💸</span>
+        <strong>Salary finishes too fast</strong>
+        <span>You earn, but by mid-month it's gone</span>
+      </div>
+      <div class="prob-card">
+        <span class="ic">❓</span>
+        <strong>No idea where it goes</strong>
+        <span>No clear picture of your spending</span>
+      </div>
+      <div class="prob-card">
+        <span class="ic">🏦</span>
+        <strong>Savings never happen</strong>
+        <span>You plan to save but there's nothing left</span>
+      </div>
+      <div class="prob-card">
+        <span class="ic">😰</span>
+        <strong>Month-end stress</strong>
+        <span>Bills pile up and you're always catching up</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCT -->
+<section id="product">
+  <div class="container">
+    <div class="product-card">
+      <span class="prod-label">Digital Product</span>
+      <h2>InkSkript Cashbook<br>Personal Budget Tracker</h2>
+      <p>A practical multi-currency budget tracker built for how you actually earn and spend — wherever you are.</p>
+      <ul class="feature-list">
+        <li>Track income &amp; expenses in any currency</li>
+        <li>Custom savings goals tracker</li>
+        <li>Weekly spending breakdown sheet</li>
+        <li>Bill &amp; subscription reminder list</li>
+        <li>End-of-month summary &amp; reflection page</li>
+        <li>Printable + digital (PDF &amp; editable)</li>
+      </ul>
+      <div class="price-row">
+        <span class="price-main">GH₵50</span>
+        <span class="price-note">One-time payment. Yours to keep.</span>
+      </div>
+      <a class="btn btn-gold btn-full" href="https://selar.com/inkskript" target="_blank">
+        Buy on Selar — GH₵50
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- WHY -->
+<section id="why">
+  <div class="container">
+    <h2>Simple. Practical. Works Anywhere.</h2>
+    <div class="why-grid">
+      <div class="why-card">
+        <span class="ic">🇬🇭</span>
+        <strong>Built for you</strong>
+        <span>Any currency, any country — built for your real life</span>
+      </div>
+      <div class="why-card">
+        <span class="ic">✂️</span>
+        <strong>No complications</strong>
+        <span>No apps, no subscriptions. Just open and use it</span>
+      </div>
+      <div class="why-card">
+        <span class="ic">⚡</span>
+        <strong>Start today</strong>
+        <span>Pay on Selar and receive your access link instantly</span>
+      </div>
+      <div class="why-card">
+        <span class="ic">💬</span>
+        <strong>We're here</strong>
+        <span>Questions after purchase? Email us anytime</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="container">
+    <h2>How It Works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <strong>Purchase on Selar</strong>
+          <span>Click the button and pay securely on Selar. No sign-up hassle.</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <strong>Pay securely on Selar</strong>
+          <span>Pay securely via card or mobile money.</span>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <strong>Get your access link instantly</strong>
+          <span>Selar sends your access link automatically after payment.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section id="final">
+  <div class="container">
+    <h2>Your Money Deserves a Plan.</h2>
+    <p>One toolkit. One payment. Start this month on solid ground.</p>
+    <a class="btn btn-gold" href="https://selar.com/inkskript" target="_blank">
+      Get InkSkript Cashbook — GH₵50
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  © 2025 InkSkript Co. &nbsp;·&nbsp;
+  <a href="https://selar.com/inkskript" target="_blank">Email Us</a>
+</footer>
+
+</body>
+</html>
